@@ -1,0 +1,6 @@
+{
+  "name": "Ansh Singh Author Website",
+  "description": "The official author website of Ansh Singh, creator of the dark fantasy series 'The Lost Soul of Throne'. Explore kingdoms, characters, and timelines.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
