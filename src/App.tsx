@@ -163,8 +163,12 @@ export default function App() {
             </h1>
 
             {/* Author Credit */}
-            <p className="text-zinc-400 text-xs md:text-sm uppercase tracking-[0.3em]">
-              by <span className="text-white font-semibold">Ansh Singh</span>
+            <p className="text-zinc-400 text-xs md:text-sm uppercase tracking-[0.3em] flex flex-wrap justify-center items-center gap-x-2 gap-y-1">
+              <span>by</span>
+              <span className="text-white font-semibold">Ansh Singh</span>
+              <span className="text-zinc-500 font-normal text-xs">&amp;</span>
+              <span className="text-white font-semibold">Aanchal Dakua</span>
+              <span className="text-gold text-[10px] font-mono tracking-widest bg-gold/10 border border-gold/20 px-1.5 py-0.5 rounded font-bold uppercase ml-2">(Co-Author &amp; Contributor)</span>
             </p>
 
             {/* Genre & Age Rating Badges */}
@@ -257,56 +261,49 @@ export default function App() {
       {/* 4. About Section */}
       <section id="about" className="py-24 bg-[#121212] relative">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-            
-            {/* Left Column: Gilded Frame Author Portrait */}
-            <div className="lg:col-span-5 flex justify-center">
-              <div className="relative group max-w-sm">
-                {/* Outer borders and glowing shadows */}
-                <div className="absolute -inset-2 bg-gradient-to-r from-crimson to-gold rounded-lg opacity-25 group-hover:opacity-40 transition-opacity duration-500 blur-xl" />
-                
-                {/* Main frame container */}
-                <div className="relative p-3 bg-zinc-950 border border-gold/20 rounded shadow-2xl">
-                  {/* Decorative vintage corners */}
-                  <div className="absolute top-1 left-1 w-4 h-4 border-t-2 border-l-2 border-gold/50" />
-                  <div className="absolute top-1 right-1 w-4 h-4 border-t-2 border-r-2 border-gold/50" />
-                  <div className="absolute bottom-1 left-1 w-4 h-4 border-b-2 border-l-2 border-gold/50" />
-                  <div className="absolute bottom-1 right-1 w-4 h-4 border-b-2 border-r-2 border-gold/50" />
+          
+          <div className="text-center mb-16">
+            <span className="text-xs font-mono text-gold uppercase tracking-[0.2em] font-bold">
+              Meet the Architects of Rankcurse
+            </span>
+            <h2 className="text-3xl md:text-5xl font-serif text-white font-bold tracking-wide mt-2">
+              The Creative Sovereigns
+            </h2>
+            <div className="w-16 h-1 bg-crimson mx-auto mt-3" />
+          </div>
 
-                  <img 
-                    src="/src/assets/images/author_ansh_portrait_1783516475067.jpg" 
-                    alt="Ansh Singh - Epic Fantasy Author" 
-                    className="w-full aspect-square object-cover grayscale group-hover:grayscale-0 transition-all duration-700"
-                    referrerPolicy="no-referrer"
-                  />
-                  
-                  {/* Gilded Nameplate */}
-                  <div className="mt-4 py-2 border-t border-gold/10 text-center">
-                    <h3 className="font-serif text-lg font-bold text-white uppercase tracking-wider">
-                      Ansh Singh
-                    </h3>
-                    <p className="text-[10px] font-mono text-gold uppercase tracking-widest mt-0.5">
-                      Sovereign Worldbuilder
-                    </p>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
+            
+            {/* Left Author: Ansh Singh */}
+            <div className="space-y-6 bg-zinc-950/40 p-6 md:p-8 rounded-lg border border-zinc-900/60 relative">
+              <div className="absolute top-2 left-2 w-3 h-3 border-t border-l border-gold/20" />
+              <div className="absolute top-2 right-2 w-3 h-3 border-t border-r border-gold/20" />
+              <div className="absolute bottom-2 left-2 w-3 h-3 border-b border-l border-gold/20" />
+              <div className="absolute bottom-2 right-2 w-3 h-3 border-b border-r border-gold/20" />
+
+              <div className="flex flex-col sm:flex-row gap-6 items-center">
+                <div className="relative group max-w-[180px] shrink-0">
+                  <div className="absolute -inset-1.5 bg-gradient-to-r from-crimson to-gold rounded opacity-25 group-hover:opacity-40 transition-opacity duration-500 blur" />
+                  <div className="relative p-2 bg-zinc-950 border border-gold/20 rounded shadow-xl">
+                    <img 
+                      src="/src/assets/images/author_ansh_portrait_1783516475067.jpg" 
+                      alt="Ansh Singh - Epic Fantasy Author" 
+                      className="w-full aspect-square object-cover grayscale group-hover:grayscale-0 transition-all duration-700 rounded-sm"
+                      referrerPolicy="no-referrer"
+                    />
                   </div>
                 </div>
-              </div>
-            </div>
 
-            {/* Right Column: Narrative Biography */}
-            <div className="lg:col-span-7 space-y-6">
-              <div className="space-y-2">
-                <span className="text-xs font-mono text-gold uppercase tracking-[0.2em] font-bold block">
-                  Meet the Architect of Rankcurse
-                </span>
-                <h2 className="text-3xl md:text-5xl font-serif text-white font-bold tracking-wide">
-                  Ansh Singh
-                </h2>
-                <div className="w-16 h-1 bg-crimson" />
+                <div className="space-y-2 text-center sm:text-left">
+                  <span className="text-[10px] font-mono text-gold uppercase tracking-widest font-bold">Author & Creator</span>
+                  <h3 className="text-2xl font-serif text-white font-bold tracking-wide">
+                    Ansh Singh
+                  </h3>
+                  <p className="text-xs text-zinc-400 italic">"Fantasy is not just an escape; it is a canvas where we play out the absolute limits of human ambition, strategy, and sacrifices."</p>
+                </div>
               </div>
 
-              {/* Exact user request paragraph text */}
-              <div className="text-zinc-300 space-y-4 text-base leading-relaxed text-justify">
+              <div className="text-zinc-300 text-sm leading-relaxed text-justify space-y-3 pt-2">
                 <p>
                   Ansh Singh is an Indian fantasy author passionate about political fantasy, strategic warfare, worldbuilding, and emotionally driven storytelling.
                 </p>
@@ -315,31 +312,68 @@ export default function App() {
                 </p>
               </div>
 
-              {/* Author's Quote */}
-              <div className="p-4 bg-zinc-950/60 border-l-4 border-crimson rounded-r font-serif italic text-zinc-400">
-                "Fantasy is not just an escape; it is a canvas where we play out the absolute limits of human ambition, strategy, and sacrifices."
+              <div className="pt-4 flex items-center justify-between border-t border-zinc-900">
+                <span className="text-[10px] font-mono text-zinc-500 uppercase">Sovereign Worldbuilder</span>
+                <span className="font-serif italic text-gold text-sm font-bold tracking-widest">Ansh Singh</span>
+              </div>
+            </div>
+
+            {/* Right Author: Aanchal Dakua */}
+            <div className="space-y-6 bg-zinc-950/40 p-6 md:p-8 rounded-lg border border-zinc-900/60 relative">
+              <div className="absolute top-2 left-2 w-3 h-3 border-t border-l border-gold/20" />
+              <div className="absolute top-2 right-2 w-3 h-3 border-t border-r border-gold/20" />
+              <div className="absolute bottom-2 left-2 w-3 h-3 border-b border-l border-gold/20" />
+              <div className="absolute bottom-2 right-2 w-3 h-3 border-b border-r border-gold/20" />
+
+              <div className="flex flex-col sm:flex-row gap-6 items-center">
+                <div className="relative group max-w-[180px] shrink-0">
+                  <div className="absolute -inset-1.5 bg-gradient-to-r from-crimson to-gold rounded opacity-25 group-hover:opacity-40 transition-opacity duration-500 blur" />
+                  <div className="relative p-2 bg-zinc-950 border border-gold/20 rounded shadow-xl">
+                    <img 
+                      src="/src/assets/images/co_author_aanchal_portrait_1783855170846.jpg" 
+                      alt="Aanchal Dakua - Co-Author & Contributor" 
+                      className="w-full aspect-square object-cover grayscale group-hover:grayscale-0 transition-all duration-700 rounded-sm"
+                      referrerPolicy="no-referrer"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2 text-center sm:text-left">
+                  <span className="text-[10px] font-mono text-gold uppercase tracking-widest font-bold">Co-Author & Contributor</span>
+                  <h3 className="text-2xl font-serif text-white font-bold tracking-wide">
+                    Aanchal Dakua
+                  </h3>
+                  <p className="text-xs text-zinc-400 italic">"True depth is found in the intricate networks of alliances, the lore of ancient libraries, and the quiet sacrifices of those behind the throne."</p>
+                </div>
               </div>
 
-              {/* Links and Signature */}
-              <div className="flex flex-col sm:flex-row items-center gap-6 pt-4">
-                <a 
-                  href="#contact"
-                  className="px-6 py-3 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-gold/30 text-white font-serif text-xs font-medium tracking-widest uppercase transition-all duration-300 rounded flex items-center gap-2 cursor-pointer"
-                >
-                  <span>Request Correspondence</span>
-                  <ChevronRight className="w-4 h-4 text-gold" />
-                </a>
+              <div className="text-zinc-300 text-sm leading-relaxed text-justify space-y-3 pt-2">
+                <p>
+                  Aanchal Dakua is a talented writer, co-author, and creative contributor who helps breathe life, intricate lore, and deep historical resonance into the realms.
+                </p>
+                <p>
+                  Working side-by-side with Ansh Singh on the epic lore of <strong className="text-white gold-glow font-serif font-semibold">The Lost Soul of Throne</strong>, she oversees the deep architectural history, character complexities, and the detailed cultures of the nine kingdoms.
+                </p>
+              </div>
 
-                <div className="flex flex-col">
-                  <span className="text-[10px] font-mono text-zinc-500 uppercase">Aesthetic Hand</span>
-                  <span className="font-serif italic text-gold text-lg font-bold tracking-widest mt-1">
-                    Ansh Singh
-                  </span>
-                </div>
+              <div className="pt-4 flex items-center justify-between border-t border-zinc-900">
+                <span className="text-[10px] font-mono text-zinc-500 uppercase">Aesthetic Scholar</span>
+                <span className="font-serif italic text-gold text-sm font-bold tracking-widest">Aanchal Dakua</span>
               </div>
             </div>
 
           </div>
+          
+          <div className="flex justify-center mt-12">
+            <a 
+              href="#contact"
+              className="px-6 py-3 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-gold/30 text-white font-serif text-xs font-medium tracking-widest uppercase transition-all duration-300 rounded flex items-center gap-2 cursor-pointer"
+            >
+              <span>Request Correspondence</span>
+              <ChevronRight className="w-4 h-4 text-gold" />
+            </a>
+          </div>
+
         </div>
       </section>
 
@@ -855,7 +889,7 @@ export default function App() {
                   The Lost Soul of Throne: Volume I
                 </h3>
                 <p className="text-zinc-400 text-sm leading-relaxed text-justify">
-                  Embark on Ansh Singh's dark epic fantasy. Available on physical, digital, and web formats. Order the majestic paperback to adorn your bookshelf or download immediately for Kindle, Royal Road, and Goodreads.
+                  Embark on Ansh Singh &amp; Aanchal Dakua's dark epic fantasy. Available on physical, digital, and web formats. Order the majestic paperback to adorn your bookshelf or download immediately for Kindle, Royal Road, and Goodreads.
                 </p>
               </div>
 
@@ -1219,7 +1253,7 @@ export default function App() {
           
           <div className="flex items-center justify-center gap-2 text-gold">
             <Crown className="w-6 h-6 filter drop-shadow-[0_0_4px_rgba(212,175,55,0.4)]" />
-            <span className="font-serif text-lg font-bold tracking-[0.2em] uppercase text-white">Ansh Singh</span>
+            <span className="font-serif text-lg font-bold tracking-[0.2em] uppercase text-white">Ansh &amp; Aanchal</span>
           </div>
 
           <div className="text-xs text-zinc-400 space-y-1 font-serif">
@@ -1227,7 +1261,7 @@ export default function App() {
               Official Website of <strong>The Lost Soul of Throne</strong> series.
             </p>
             <p className="text-zinc-500 text-[11px] font-mono">
-              Copyright © 2026 Ansh Singh. All Rights Reserved.
+              Copyright © 2026 Ansh Singh &amp; Aanchal Dakua. All Rights Reserved.
             </p>
           </div>
 
@@ -1326,7 +1360,7 @@ export default function App() {
                   As the War of Nine Banners approaches its devastating climax in Volume 3, every tactical decision made by our characters is designed with realistic administrative and historical depth. The void-iron weaponry, alchemical siege engines, and deep-core excavations in Ironvale are heavily inspired by classical military treatises.
                 </p>
                 <p>
-                  "We wanted the political stakes to feel genuinely intense," writes Ansh Singh in his author logs. "It's not just about flashy spellcasting; it is about supplies, geography, morale, and the heavy moral price of command."
+                  "We wanted the political stakes to feel genuinely intense," write Ansh Singh &amp; Aanchal Dakua in their author logs. "It's not just about flashy spellcasting; it is about supplies, geography, morale, and the heavy moral price of command."
                 </p>
                 <p className="italic text-zinc-400 border-l-2 border-crimson pl-3 text-xs">
                   Read more details on Royal Road or buy the paperback prints today to get access to additional map layouts and detailed world glossaries!
