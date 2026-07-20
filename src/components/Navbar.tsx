@@ -84,11 +84,11 @@ export default function Navbar() {
             onClick={(e) => handleNavClick(e, "#home")}
             className="flex items-center gap-3 group cursor-pointer"
           >
-            <span className="text-gold font-serif text-2xl tracking-[0.15em] font-bold uppercase group-hover:scale-105 transition-transform duration-200">A & A</span>
+            <span className="text-gold font-serif text-2xl tracking-[0.15em] font-bold uppercase group-hover:scale-105 transition-transform duration-200">A S</span>
             <div className="h-6 w-px bg-gold/30"></div>
             <div className="flex flex-col">
               <span className="font-serif text-xs font-bold tracking-[0.2em] text-white uppercase group-hover:text-gold transition-colors duration-200">
-                Ansh & Aanchal
+                Ansh Singh
               </span>
               <span className="text-[8px] font-mono tracking-widest text-zinc-500 uppercase">
                 Official Website

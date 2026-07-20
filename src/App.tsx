@@ -3,9 +3,12 @@ import {
   Crown, BookOpen, Bookmark, Star, ArrowUpRight, ChevronRight, ChevronLeft, Map, Compass, 
   Users, Scroll, Landmark, Calendar, Mail, Send, Sparkles, Trophy, 
   Instagram, BookOpen as BookIcon, Facebook, Shield, Swords, Globe2, 
-  BookMarked, Clock, ChevronDown, CheckCircle, ExternalLink, HelpCircle
+  BookMarked, Clock, ChevronDown, CheckCircle, ExternalLink, HelpCircle,
+  Lock, LogIn, LogOut, Upload, FileCode, Check, Copy, FolderHeart, Database, X
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
+import { onAuthStateChanged, signInWithPopup, signOut } from "firebase/auth";
+import { auth, googleAuthProvider } from "./lib/firebase.ts";
 
 import { 
   KINGDOMS, CHARACTERS, TIMELINE, STATS, GALLERY, NEWS, 
@@ -61,6 +64,240 @@ export default function App() {
   // Custom contact form submission state
   const [contactForm, setContactForm] = useState({ name: "", email: "", subject: "", message: "" });
   const [contactSubmitted, setContactSubmitted] = useState(false);
+
+  // Firebase Auth & Admin Upload states
+  const [user, setUser] = useState<any>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [isAdminPanelOpen, setIsAdminPanelOpen] = useState(false);
+  const [dbImages, setDbImages] = useState<any[]>([]);
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadBucket, setUploadBucket] = useState("rankcurse-assets-v1");
+  const [uploadFileName, setUploadFileName] = useState("");
+  const [dragActive, setDragActive] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [copiedId, setCopiedId] = useState<number | null>(null);
+  const [uploadError, setUploadError] = useState("");
+  const [uploadSuccess, setUploadSuccess] = useState("");
+  const [bookCoverUrl, setBookCoverUrl] = useState("/src/assets/images/book_cover_throne_1783516461905.jpg");
+  const [setAsActiveCover, setSetAsActiveCover] = useState(false);
+
+  const fetchDbImages = async () => {
+    try {
+      const res = await fetch("/api/images");
+      const data = await res.json();
+      if (Array.isArray(data)) {
+        setDbImages(data);
+      }
+    } catch (err) {
+      console.error("Error fetching images:", err);
+    }
+  };
+
+  const fetchActiveBookCover = async () => {
+    try {
+      const res = await fetch("/api/book-cover");
+      const data = await res.json();
+      if (data && data.coverUrl) {
+        setBookCoverUrl(data.coverUrl);
+      }
+    } catch (err) {
+      console.error("Error fetching active book cover:", err);
+    }
+  };
+
+  const handleSetActiveCover = async (imageUrl: string) => {
+    try {
+      const idToken = await auth.currentUser?.getIdToken();
+      if (!idToken) {
+        throw new Error("Authentication token missing. Please sign in again.");
+      }
+
+      const res = await fetch("/api/admin/book-cover", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${idToken}`
+        },
+        body: JSON.stringify({ coverUrl: imageUrl })
+      });
+
+      const data = await res.json();
+      if (res.ok && data.status === "success") {
+        setBookCoverUrl(data.coverUrl);
+        setUploadSuccess("Active book cover updated successfully!");
+        setTimeout(() => setUploadSuccess(""), 4000);
+      } else {
+        setUploadError(data.error || "Failed to update active book cover.");
+      }
+    } catch (err: any) {
+      console.error("Error setting active cover:", err);
+      setUploadError(err.message || "Failed to update active book cover.");
+    }
+  };
+
+  useEffect(() => {
+    fetchDbImages();
+    fetchActiveBookCover();
+  }, []);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+      setUser(currentUser);
+      if (currentUser) {
+        try {
+          const idToken = await currentUser.getIdToken();
+          const res = await fetch("/api/auth/sync", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": `Bearer ${idToken}`
+            }
+          });
+          const data = await res.json();
+          if (data.status === "success" && data.user?.role === "admin") {
+            setIsAdmin(true);
+          } else {
+            if (currentUser.email?.toLowerCase() === "anshsureshsingh07@gmail.com") {
+              setIsAdmin(true);
+            } else {
+              setIsAdmin(false);
+            }
+          }
+        } catch (err) {
+          console.error("Sync error:", err);
+          if (currentUser.email?.toLowerCase() === "anshsureshsingh07@gmail.com") {
+            setIsAdmin(true);
+          }
+        }
+      } else {
+        setIsAdmin(false);
+      }
+    });
+    return () => unsubscribe();
+  }, []);
+
+  const handleSignIn = async () => {
+    try {
+      await signInWithPopup(auth, googleAuthProvider);
+    } catch (err) {
+      console.error("Sign in error:", err);
+    }
+  };
+
+  const handleSignOut = async () => {
+    try {
+      await signOut(auth);
+      setUser(null);
+      setIsAdmin(false);
+    } catch (err) {
+      console.error("Sign out error:", err);
+    }
+  };
+
+  const handleDrag = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.type === "dragenter" || e.type === "dragover") {
+      setDragActive(true);
+    } else if (e.type === "dragleave") {
+      setDragActive(false);
+    }
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(false);
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      setSelectedFile(e.dataTransfer.files[0]);
+      if (!uploadFileName) {
+        setUploadFileName(e.dataTransfer.files[0].name);
+      }
+    }
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      setSelectedFile(e.target.files[0]);
+      if (!uploadFileName) {
+        setUploadFileName(e.target.files[0].name);
+      }
+    }
+  };
+
+  const handleCopyPath = (pathStr: string, id: number) => {
+    navigator.clipboard.writeText(window.location.origin + pathStr);
+    setCopiedId(id);
+    setTimeout(() => setCopiedId(null), 2000);
+  };
+
+  const handleUploadSubmit = async () => {
+    if (!selectedFile) {
+      setUploadError("Please select or drop an image file first.");
+      return;
+    }
+    setIsUploading(true);
+    setUploadError("");
+    setUploadSuccess("");
+
+    try {
+      const idToken = await auth.currentUser?.getIdToken();
+      if (!idToken) {
+        throw new Error("Authentication token missing. Please sign in again.");
+      }
+
+      const formData = new FormData();
+      formData.append("image", selectedFile);
+      formData.append("bucketName", uploadBucket);
+      formData.append("fileName", uploadFileName || selectedFile.name);
+
+      const res = await fetch("/api/admin/images", {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${idToken}`
+        },
+        body: formData
+      });
+
+      const data = await res.json();
+      if (res.ok && data.status === "success") {
+        setUploadSuccess(`Asset registered successfully as: ${data.image.imageUrl}`);
+        
+        // If "Set as Active Cover" was checked, also call set active cover API
+        if (setAsActiveCover) {
+          try {
+            const coverRes = await fetch("/api/admin/book-cover", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${idToken}`
+              },
+              body: JSON.stringify({ coverUrl: data.image.imageUrl })
+            });
+            const coverData = await coverRes.json();
+            if (coverRes.ok && coverData.status === "success") {
+              setBookCoverUrl(coverData.coverUrl);
+              setUploadSuccess(`Asset registered and set as Active Book Cover: ${coverData.coverUrl}`);
+            }
+          } catch (coverErr) {
+            console.error("Failed to automatically set book cover:", coverErr);
+          }
+        }
+        
+        setSelectedFile(null);
+        setUploadFileName("");
+        setSetAsActiveCover(false);
+        fetchDbImages();
+      } else {
+        setUploadError(data.error || "Failed to upload image asset.");
+      }
+    } catch (err: any) {
+      console.error("Upload execution error:", err);
+      setUploadError(err.message || "Network error occurred during upload.");
+    } finally {
+      setIsUploading(false);
+    }
+  };
 
   // Gallery Categories
   const galleryCategories = ["All", "Castle", "Ring", "Dragon", "Battlefield", "Throne", "Ships", "Maps"];
@@ -166,9 +403,9 @@ export default function App() {
             <p className="text-zinc-400 text-xs md:text-sm uppercase tracking-[0.3em] flex flex-wrap justify-center items-center gap-x-2 gap-y-1">
               <span>by</span>
               <span className="text-white font-semibold">Ansh Singh</span>
-              <span className="text-zinc-500 font-normal text-xs">&amp;</span>
-              <span className="text-white font-semibold">Aanchal Dakua</span>
-              <span className="text-gold text-[10px] font-mono tracking-widest bg-gold/10 border border-gold/20 px-1.5 py-0.5 rounded font-bold uppercase ml-2">(Co-Author &amp; Contributor)</span>
+              <span className="text-zinc-500 font-normal text-xs font-serif lowercase tracking-normal">with</span>
+              <span className="text-zinc-300 font-medium">Aanchal Dakua</span>
+              <span className="text-crimson text-[9px] font-mono tracking-wider bg-crimson/10 border border-crimson/20 px-1.5 py-0.5 rounded font-bold uppercase ml-1">(Creator of Vampire Arc)</span>
             </p>
 
             {/* Genre & Age Rating Badges */}
@@ -264,18 +501,18 @@ export default function App() {
           
           <div className="text-center mb-16">
             <span className="text-xs font-mono text-gold uppercase tracking-[0.2em] font-bold">
-              Meet the Architects of Rankcurse
+              Meet the Architect of Rankcurse
             </span>
             <h2 className="text-3xl md:text-5xl font-serif text-white font-bold tracking-wide mt-2">
-              The Creative Sovereigns
+              Sovereign Creator
             </h2>
             <div className="w-16 h-1 bg-crimson mx-auto mt-3" />
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
             
-            {/* Left Author: Ansh Singh */}
-            <div className="space-y-6 bg-zinc-950/40 p-6 md:p-8 rounded-lg border border-zinc-900/60 relative">
+            {/* Left Column: Ansh Singh (7 cols) */}
+            <div className="lg:col-span-7 space-y-6 bg-zinc-950/40 p-6 md:p-8 rounded-lg border border-zinc-900/60 relative">
               <div className="absolute top-2 left-2 w-3 h-3 border-t border-l border-gold/20" />
               <div className="absolute top-2 right-2 w-3 h-3 border-t border-r border-gold/20" />
               <div className="absolute bottom-2 left-2 w-3 h-3 border-b border-l border-gold/20" />
@@ -308,7 +545,7 @@ export default function App() {
                   Ansh Singh is an Indian fantasy author passionate about political fantasy, strategic warfare, worldbuilding, and emotionally driven storytelling.
                 </p>
                 <p>
-                  Creator of the epic fantasy series <strong className="text-white gold-glow font-serif font-semibold">The Lost Soul of Throne</strong>, he began writing while still in school and continues building a vast fictional universe filled with kingdoms, mysteries, and unforgettable characters.
+                  As the primary creator and visionary of the epic fantasy series <strong className="text-white gold-glow font-serif font-semibold">The Lost Soul of Throne</strong>, he began writing while still in school and continues building a vast fictional universe filled with kingdoms, deep geopolitical conflicts, and unforgettable characters.
                 </p>
               </div>
 
@@ -318,48 +555,54 @@ export default function App() {
               </div>
             </div>
 
-            {/* Right Author: Aanchal Dakua */}
-            <div className="space-y-6 bg-zinc-950/40 p-6 md:p-8 rounded-lg border border-zinc-900/60 relative">
-              <div className="absolute top-2 left-2 w-3 h-3 border-t border-l border-gold/20" />
-              <div className="absolute top-2 right-2 w-3 h-3 border-t border-r border-gold/20" />
-              <div className="absolute bottom-2 left-2 w-3 h-3 border-b border-l border-gold/20" />
-              <div className="absolute bottom-2 right-2 w-3 h-3 border-b border-r border-gold/20" />
+            {/* Right Column: Creative Sidebars & Collaborator Card (5 cols) */}
+            <div className="lg:col-span-5 flex flex-col gap-6">
+              
+              {/* Contributor Card */}
+              <div className="bg-zinc-950/40 p-6 rounded-lg border border-zinc-900/60 relative flex-1 flex flex-col justify-between">
+                <div className="absolute top-2 left-2 w-3 h-3 border-t border-l border-[#8B0000]/20" />
+                <div className="absolute top-2 right-2 w-3 h-3 border-t border-r border-[#8B0000]/20" />
+                <div className="absolute bottom-2 left-2 w-3 h-3 border-b border-l border-[#8B0000]/20" />
+                <div className="absolute bottom-2 right-2 w-3 h-3 border-b border-r border-[#8B0000]/20" />
 
-              <div className="flex flex-col sm:flex-row gap-6 items-center">
-                <div className="relative group max-w-[180px] shrink-0">
-                  <div className="absolute -inset-1.5 bg-gradient-to-r from-crimson to-gold rounded opacity-25 group-hover:opacity-40 transition-opacity duration-500 blur" />
-                  <div className="relative p-2 bg-zinc-950 border border-gold/20 rounded shadow-xl">
-                    <img 
-                      src="/src/assets/images/co_author_aanchal_portrait_1783855170846.jpg" 
-                      alt="Aanchal Dakua - Co-Author & Contributor" 
-                      className="w-full aspect-square object-cover grayscale group-hover:grayscale-0 transition-all duration-700 rounded-sm"
-                      referrerPolicy="no-referrer"
-                    />
+                <div>
+                  <div className="flex items-center gap-4 mb-4">
+                    <div className="relative group w-12 h-12 shrink-0">
+                      <div className="absolute -inset-1 bg-gradient-to-r from-crimson to-purple-950 rounded opacity-30 group-hover:opacity-50 transition-opacity blur-sm" />
+                      <div className="relative p-0.5 bg-zinc-950 border border-crimson/20 rounded-full overflow-hidden w-12 h-12">
+                        <img 
+                          src="/src/assets/images/co_author_aanchal_portrait_1783855170846.jpg" 
+                          alt="Aanchal Dakua" 
+                          className="w-full h-full object-cover grayscale rounded-full"
+                          referrerPolicy="no-referrer"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <h4 className="text-md font-serif text-white font-bold tracking-wide">Aanchal Dakua</h4>
+                      <p className="text-[9px] font-mono text-crimson uppercase tracking-wider font-bold">Creator of Vampire Arc</p>
+                    </div>
                   </div>
+
+                  <p className="text-zinc-400 text-xs leading-relaxed text-justify mb-4">
+                    Aanchal Dakua is a talented writer and creative contributor who designed and crafted the captivating and dark <strong className="text-zinc-200">Vampire Arc</strong> within the series, enriching the world's ancient magic and structural depth.
+                  </p>
                 </div>
 
-                <div className="space-y-2 text-center sm:text-left">
-                  <span className="text-[10px] font-mono text-gold uppercase tracking-widest font-bold">Co-Author & Contributor</span>
-                  <h3 className="text-2xl font-serif text-white font-bold tracking-wide">
-                    Aanchal Dakua
-                  </h3>
-                  <p className="text-xs text-zinc-400 italic">"True depth is found in the intricate networks of alliances, the lore of ancient libraries, and the quiet sacrifices of those behind the throne."</p>
+                <div className="pt-3 border-t border-zinc-900/80 flex items-center justify-between text-[10px] font-mono text-zinc-500 uppercase">
+                  <span>Arc Architect</span>
+                  <span className="text-crimson/80">Vampire Lore</span>
                 </div>
               </div>
 
-              <div className="text-zinc-300 text-sm leading-relaxed text-justify space-y-3 pt-2">
-                <p>
-                  Aanchal Dakua is a talented writer, co-author, and creative contributor who helps breathe life, intricate lore, and deep historical resonance into the realms.
-                </p>
-                <p>
-                  Working side-by-side with Ansh Singh on the epic lore of <strong className="text-white gold-glow font-serif font-semibold">The Lost Soul of Throne</strong>, she oversees the deep architectural history, character complexities, and the detailed cultures of the nine kingdoms.
+              {/* World Lore Stat Callout */}
+              <div className="p-6 bg-gradient-to-br from-zinc-950/80 to-zinc-900/20 border border-zinc-900 rounded-lg">
+                <h4 className="font-serif text-xs uppercase tracking-widest text-gold mb-2">Chronicle Database</h4>
+                <p className="text-zinc-400 text-xs leading-relaxed">
+                  The kingdoms of Rankcurse are detailed through centuries of history, from the high magical academies of the Union (UOMC) to the ancient, blood-bound secrets of the Crimson Keep.
                 </p>
               </div>
 
-              <div className="pt-4 flex items-center justify-between border-t border-zinc-900">
-                <span className="text-[10px] font-mono text-zinc-500 uppercase">Aesthetic Scholar</span>
-                <span className="font-serif italic text-gold text-sm font-bold tracking-widest">Aanchal Dakua</span>
-              </div>
             </div>
 
           </div>
@@ -395,7 +638,7 @@ export default function App() {
             
             {/* Left Column: Interactive 3D Novel Cover */}
             <div className="lg:col-span-5 flex justify-center">
-              <Book3D coverUrl="/src/assets/images/book_cover_throne_1783516461905.jpg" />
+              <Book3D coverUrl={bookCoverUrl} />
             </div>
 
             {/* Right Column: Literary Specifications & Retail CTAs */}
@@ -875,7 +1118,7 @@ export default function App() {
             <div className="lg:col-span-6 flex justify-center">
               <div className="relative group">
                 <div className="absolute -inset-4 rounded-xl bg-gradient-to-r from-crimson/20 to-gold/20 opacity-40 blur-3xl group-hover:opacity-60 transition-all duration-700" />
-                <Book3D coverUrl="/src/assets/images/book_cover_throne_1783516461905.jpg" />
+                <Book3D coverUrl={bookCoverUrl} />
               </div>
             </div>
 
@@ -889,7 +1132,7 @@ export default function App() {
                   The Lost Soul of Throne: Volume I
                 </h3>
                 <p className="text-zinc-400 text-sm leading-relaxed text-justify">
-                  Embark on Ansh Singh &amp; Aanchal Dakua's dark epic fantasy. Available on physical, digital, and web formats. Order the majestic paperback to adorn your bookshelf or download immediately for Kindle, Royal Road, and Goodreads.
+                  Embark on Ansh Singh's dark epic fantasy. Available on physical, digital, and web formats. Order the majestic paperback to adorn your bookshelf or download immediately for Kindle, Royal Road, and Goodreads.
                 </p>
               </div>
 
@@ -1253,7 +1496,7 @@ export default function App() {
           
           <div className="flex items-center justify-center gap-2 text-gold">
             <Crown className="w-6 h-6 filter drop-shadow-[0_0_4px_rgba(212,175,55,0.4)]" />
-            <span className="font-serif text-lg font-bold tracking-[0.2em] uppercase text-white">Ansh &amp; Aanchal</span>
+            <span className="font-serif text-lg font-bold tracking-[0.2em] uppercase text-white">Ansh Singh</span>
           </div>
 
           <div className="text-xs text-zinc-400 space-y-1 font-serif">
@@ -1261,7 +1504,7 @@ export default function App() {
               Official Website of <strong>The Lost Soul of Throne</strong> series.
             </p>
             <p className="text-zinc-500 text-[11px] font-mono">
-              Copyright © 2026 Ansh Singh &amp; Aanchal Dakua. All Rights Reserved.
+              Copyright © 2026 Ansh Singh. All Rights Reserved. (Aanchal Dakua, Creator of Vampire Arc)
             </p>
           </div>
 
@@ -1360,7 +1603,7 @@ export default function App() {
                   As the War of Nine Banners approaches its devastating climax in Volume 3, every tactical decision made by our characters is designed with realistic administrative and historical depth. The void-iron weaponry, alchemical siege engines, and deep-core excavations in Ironvale are heavily inspired by classical military treatises.
                 </p>
                 <p>
-                  "We wanted the political stakes to feel genuinely intense," write Ansh Singh &amp; Aanchal Dakua in their author logs. "It's not just about flashy spellcasting; it is about supplies, geography, morale, and the heavy moral price of command."
+                  "We wanted the political stakes to feel genuinely intense," writes Ansh Singh in his author logs. "It's not just about flashy spellcasting; it is about supplies, geography, morale, and the heavy moral price of command."
                 </p>
                 <p className="italic text-zinc-400 border-l-2 border-crimson pl-3 text-xs">
                   Read more details on Royal Road or buy the paperback prints today to get access to additional map layouts and detailed world glossaries!
@@ -1385,6 +1628,338 @@ export default function App() {
               </div>
 
             </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Admin Control FAB - Available everywhere on the page */}
+      <div className="fixed bottom-6 right-6 z-40">
+        <button
+          onClick={() => setIsAdminPanelOpen(true)}
+          className="flex items-center gap-2 px-4 py-3 bg-gradient-to-r from-crimson to-purple-950 border border-gold/30 hover:border-gold rounded-full shadow-2xl hover:scale-105 active:scale-95 text-white transition-all duration-300 group cursor-pointer"
+        >
+          <Crown className="w-4 h-4 text-gold group-hover:rotate-12 transition-transform duration-300" />
+          <span className="font-serif text-[10px] tracking-widest uppercase font-bold text-zinc-200 group-hover:text-white">
+            Admin Portal
+          </span>
+          {isAdmin && (
+            <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
+          )}
+        </button>
+      </div>
+
+      {/* Imperial Admin Panel Overlay */}
+      <AnimatePresence>
+        {isAdminPanelOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90 backdrop-blur-md overflow-y-auto"
+            onClick={() => setIsAdminPanelOpen(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.95, y: 20 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.95, y: 20 }}
+              className="relative max-w-4xl w-full bg-[#111111] border border-gold/30 rounded-lg shadow-2xl p-6 md:p-8 text-[#F8F8F8] max-h-[90vh] overflow-y-auto flex flex-col gap-6"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Corner accents */}
+              <div className="absolute top-2 left-2 w-4 h-4 border-t-2 border-l-2 border-gold/40" />
+              <div className="absolute top-2 right-2 w-4 h-4 border-t-2 border-r-2 border-gold/40" />
+              <div className="absolute bottom-2 left-2 w-4 h-4 border-b-2 border-l-2 border-gold/40" />
+              <div className="absolute bottom-2 right-2 w-4 h-4 border-b-2 border-r-2 border-gold/40" />
+
+              {/* Header */}
+              <div className="flex items-center justify-between border-b border-zinc-800 pb-4">
+                <div className="flex items-center gap-3">
+                  <Database className="w-6 h-6 text-gold" />
+                  <div>
+                    <h2 className="text-xl md:text-2xl font-serif text-white font-bold tracking-wide">
+                      Imperial Archives Console
+                    </h2>
+                    <p className="text-[9px] font-mono uppercase text-zinc-500 tracking-wider">
+                      Cloud SQL & Asset Provisioning
+                    </p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setIsAdminPanelOpen(false)}
+                  className="p-1 border border-zinc-800 hover:border-zinc-700 rounded text-zinc-400 hover:text-white transition-colors cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {!user ? (
+                /* Authenticated Sign In Gate */
+                <div className="text-center py-12 space-y-6">
+                  <div className="mx-auto w-16 h-16 bg-zinc-950/80 rounded-full border border-gold/20 flex items-center justify-center">
+                    <Lock className="w-8 h-8 text-gold animate-pulse" />
+                  </div>
+                  <div className="space-y-2 max-w-md mx-auto">
+                    <h3 className="text-lg font-serif text-white font-bold">Authorized Sovereign Entrance</h3>
+                    <p className="text-zinc-400 text-xs leading-relaxed">
+                      Administrative control of the Rankcurse database is reserved for verified series architects. Please authenticate to gain secure dashboard clearance.
+                    </p>
+                  </div>
+                  <button
+                    onClick={handleSignIn}
+                    className="mx-auto flex items-center gap-2 px-6 py-3 bg-white text-black font-serif text-xs font-bold uppercase tracking-widest rounded hover:bg-gold hover:text-black transition-all duration-300 shadow-lg cursor-pointer"
+                  >
+                    <LogIn className="w-4 h-4" />
+                    Sign In with Google
+                  </button>
+                </div>
+              ) : !isAdmin ? (
+                /* Authenticated but Access Denied */
+                <div className="text-center py-12 space-y-6">
+                  <div className="mx-auto w-16 h-16 bg-zinc-950/80 rounded-full border border-red-500/20 flex items-center justify-center">
+                    <Shield className="w-8 h-8 text-red-500" />
+                  </div>
+                  <div className="space-y-2 max-w-md mx-auto">
+                    <h3 className="text-lg font-serif text-white font-bold">Sovereign Clearance Required</h3>
+                    <p className="text-zinc-400 text-xs leading-relaxed">
+                      You have authenticated successfully as <strong className="text-white font-mono">{user.email}</strong>, but your seal has not been validated in the Royal Registry. 
+                    </p>
+                    <p className="text-[10px] text-zinc-500 italic">
+                      Only the primary author (anshsureshsingh07@gmail.com) has command access.
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-center gap-4">
+                    <button
+                      onClick={handleSignOut}
+                      className="flex items-center gap-2 px-4 py-2 border border-zinc-800 hover:border-zinc-700 text-zinc-400 hover:text-white font-serif text-xs uppercase tracking-wider rounded transition-all cursor-pointer"
+                    >
+                      <LogOut className="w-4 h-4" />
+                      Sign Out
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                /* Admin Dashboard & Upload Form */
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 overflow-y-auto">
+                  {/* Left: Upload Form (5 cols) */}
+                  <div className="lg:col-span-5 space-y-6">
+                    <div className="space-y-1">
+                      <h3 className="text-sm font-serif text-white uppercase tracking-wider font-bold">Provision New Asset</h3>
+                      <p className="text-[10px] text-zinc-500">Record media metadata directly to PostgreSQL</p>
+                    </div>
+
+                    <div className="space-y-4">
+                      {/* Bucket Input */}
+                      <div className="space-y-1">
+                        <label className="text-[10px] font-mono text-zinc-400 uppercase tracking-wider">Storage Bucket Name</label>
+                        <div className="relative">
+                          <FolderHeart className="absolute left-3 top-2.5 w-4 h-4 text-zinc-600 font-bold" />
+                          <input
+                            type="text"
+                            value={uploadBucket}
+                            onChange={(e) => setUploadBucket(e.target.value)}
+                            className="w-full bg-zinc-950 border border-zinc-800 focus:border-gold px-10 py-2 rounded text-xs text-white placeholder-zinc-600 focus:outline-none"
+                            placeholder="e.g. rankcurse-assets"
+                          />
+                        </div>
+                      </div>
+
+                      {/* File Name Input */}
+                      <div className="space-y-1">
+                        <label className="text-[10px] font-mono text-zinc-400 uppercase tracking-wider">Logical File Path / Name</label>
+                        <div className="relative">
+                          <FileCode className="absolute left-3 top-2.5 w-4 h-4 text-zinc-600" />
+                          <input
+                            type="text"
+                            value={uploadFileName}
+                            onChange={(e) => setUploadFileName(e.target.value)}
+                            className="w-full bg-zinc-950 border border-zinc-800 focus:border-gold px-10 py-2 rounded text-xs text-white placeholder-zinc-600 focus:outline-none"
+                            placeholder="Auto-fills with original file name if empty"
+                          />
+                        </div>
+                      </div>
+
+                      {/* File Drag-and-Drop Area */}
+                      <div className="space-y-1">
+                        <label className="text-[10px] font-mono text-zinc-400 uppercase tracking-wider">File Attachment</label>
+                        <div
+                          onDragOver={handleDrag}
+                          onDragLeave={handleDrag}
+                          onDrop={handleDrop}
+                          onClick={() => document.getElementById("admin-file-picker")?.click()}
+                          className={`border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-all ${
+                            dragActive
+                              ? "border-gold bg-gold/5"
+                              : selectedFile
+                              ? "border-green-500/50 bg-green-500/5"
+                              : "border-zinc-800 hover:border-zinc-700 bg-zinc-950"
+                          }`}
+                        >
+                          <input
+                            type="file"
+                            id="admin-file-picker"
+                            accept="image/*"
+                            onChange={handleFileChange}
+                            className="hidden"
+                          />
+                          <Upload className="mx-auto w-6 h-6 text-zinc-500 mb-2" />
+                          {selectedFile ? (
+                            <div className="space-y-1">
+                              <p className="text-xs text-green-400 font-semibold truncate max-w-xs mx-auto">
+                                {selectedFile.name}
+                              </p>
+                              <p className="text-[9px] text-zinc-500">
+                                ({(selectedFile.size / 1024).toFixed(1)} KB) - Click to replace
+                              </p>
+                            </div>
+                          ) : (
+                            <div className="space-y-1">
+                              <p className="text-xs text-zinc-300">Drag & Drop image here, or browse files</p>
+                              <p className="text-[9px] text-zinc-500">PNG, JPG, JPEG, WEBP or GIF (max 10MB)</p>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Set as Active Cover checkbox */}
+                      <div className="flex items-center gap-2 py-1">
+                        <input
+                          type="checkbox"
+                          id="set-as-active-cover"
+                          checked={setAsActiveCover}
+                          onChange={(e) => setSetAsActiveCover(e.target.checked)}
+                          className="w-4 h-4 rounded bg-zinc-950 border border-zinc-800 text-gold focus:ring-gold accent-gold cursor-pointer"
+                        />
+                        <label
+                          htmlFor="set-as-active-cover"
+                          className="text-xs font-serif text-zinc-300 select-none cursor-pointer hover:text-white"
+                        >
+                          Set as active book cover immediately
+                        </label>
+                      </div>
+
+                      {/* Alerts */}
+                      {uploadError && (
+                        <p className="p-2 border border-red-500/20 bg-red-500/5 text-red-400 text-[10px] rounded">
+                          {uploadError}
+                        </p>
+                      )}
+                      {uploadSuccess && (
+                        <p className="p-2 border border-green-500/20 bg-green-500/5 text-green-400 text-[10px] rounded font-bold">
+                          {uploadSuccess}
+                        </p>
+                      )}
+
+                      {/* Submit */}
+                      <button
+                        onClick={handleUploadSubmit}
+                        disabled={isUploading}
+                        className="w-full flex items-center justify-center gap-2 py-2.5 bg-gold text-black hover:bg-yellow-400 disabled:bg-zinc-800 disabled:text-zinc-600 font-serif text-xs font-bold uppercase tracking-widest rounded transition-all cursor-pointer"
+                      >
+                        {isUploading ? (
+                          <span className="w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin" />
+                        ) : (
+                          <Upload className="w-4 h-4" />
+                        )}
+                        {isUploading ? "Uploading to Bucket..." : "Publish To Cloud SQL"}
+                      </button>
+
+                      <div className="pt-2 border-t border-zinc-900 flex items-center justify-between">
+                        <span className="text-[9px] text-zinc-500 font-mono font-bold">Sovereign Sign-in</span>
+                        <button
+                          onClick={handleSignOut}
+                          className="text-[10px] font-mono text-red-400 hover:text-red-300 transition-colors cursor-pointer"
+                        >
+                          Logout Console
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Right: Asset Database Logs (7 cols) */}
+                  <div className="lg:col-span-7 flex flex-col gap-4">
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-1">
+                        <h3 className="text-sm font-serif text-white uppercase tracking-wider font-bold">SQL Asset Register</h3>
+                        <p className="text-[10px] text-zinc-500">Live records registered on Cloud SQL</p>
+                      </div>
+                      <span className="text-[10px] font-mono bg-zinc-900 border border-zinc-800 text-gold px-2 py-0.5 rounded font-bold">
+                        {dbImages.length} Records
+                      </span>
+                    </div>
+
+                    <div className="flex-1 min-h-[300px] max-h-[450px] overflow-y-auto bg-zinc-950/80 border border-zinc-900 rounded-lg p-4 space-y-4">
+                      {dbImages.length === 0 ? (
+                        <div className="h-full flex flex-col items-center justify-center text-center text-zinc-600 py-12">
+                          <Database className="w-8 h-8 mb-2 opacity-40" />
+                          <p className="text-xs">No media assets in Cloud SQL database register yet.</p>
+                          <p className="text-[9px] text-zinc-500 mt-1">Upload an image to populate the table.</p>
+                        </div>
+                      ) : (
+                        dbImages.slice().reverse().map((img) => (
+                          <div
+                            key={img.id}
+                            className="p-3 bg-zinc-900/50 border border-zinc-800/80 rounded flex items-center gap-4 hover:border-gold/30 transition-all group"
+                          >
+                            <div className="relative w-12 h-12 shrink-0 bg-black border border-zinc-800 rounded overflow-hidden">
+                              <img
+                                src={img.imageUrl}
+                                alt={img.fileName}
+                                className="w-full h-full object-cover"
+                              />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2 mb-1">
+                                <span className="text-[8px] font-mono bg-crimson/10 border border-crimson/20 text-crimson font-bold px-1 py-0.5 rounded uppercase truncate max-w-[120px]">
+                                  {img.bucketName}
+                                </span>
+                                <span className="text-[8px] font-mono text-zinc-500">
+                                  ID: {img.id}
+                                </span>
+                              </div>
+                              <p className="text-xs text-white font-serif font-bold truncate">
+                                {img.fileName}
+                              </p>
+                              <p className="text-[9px] text-zinc-500 truncate font-mono">
+                                Path: {img.imageUrl}
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              {bookCoverUrl === img.imageUrl ? (
+                                <span 
+                                  className="p-1.5 border border-gold/40 bg-gold/10 text-gold rounded flex items-center justify-center cursor-default"
+                                  title="Active Book Cover"
+                                >
+                                  <BookMarked className="w-3.5 h-3.5 animate-pulse" />
+                                </span>
+                              ) : (
+                                <button
+                                  onClick={() => handleSetActiveCover(img.imageUrl)}
+                                  className="p-1.5 border border-zinc-800 hover:border-gold/40 hover:bg-gold/10 text-zinc-400 hover:text-gold rounded transition-all cursor-pointer flex items-center justify-center"
+                                  title="Set as Book Cover"
+                                >
+                                  <BookOpen className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                              <button
+                                onClick={() => handleCopyPath(img.imageUrl, img.id)}
+                                className="p-1.5 border border-zinc-800 hover:border-gold/40 hover:bg-gold/10 text-zinc-400 hover:text-gold rounded transition-all cursor-pointer flex items-center justify-center"
+                                title="Copy asset URL"
+                              >
+                                {copiedId === img.id ? (
+                                  <Check className="w-3.5 h-3.5 text-green-400 font-bold" />
+                                ) : (
+                                  <Copy className="w-3.5 h-3.5" />
+                                )}
+                              </button>
+                            </div>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
